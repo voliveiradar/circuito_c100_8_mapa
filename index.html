@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Circuito C100.8 — Mapa</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #1a1a2e; color: #eee; }
+
+    #header {
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      padding: 14px 20px;
+      display: flex; align-items: center; gap: 16px;
+      border-bottom: 2px solid #FFE600;
+    }
+    #header .logo { font-size: 22px; font-weight: 800; color: #FFE600; letter-spacing: 1px; }
+    #header h1 { font-size: 17px; font-weight: 600; color: #fff; }
+    #header .badge {
+      background: #FFE600; color: #1a1a2e; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 12px; margin-left: auto;
+    }
+
+    #container { display: flex; height: calc(100vh - 58px); }
+
+    #sidebar {
+      width: 300px; min-width: 280px;
+      background: #16213e;
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+      border-right: 1px solid #0f3460;
+    }
+
+    .section {
+      padding: 14px 16px;
+      border-bottom: 1px solid #0f3460;
+    }
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: #FFE600; margin-bottom: 10px;
+    }
+
+    /* Itineraries toggle */
+    .itin-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 0; cursor: pointer;
+    }
+    .itin-swatch {
+      width: 24px; height: 10px; border-radius: 3px; flex-shrink: 0;
+    }
+    .itin-label { font-size: 13px; flex: 1; }
+    .itin-count { font-size: 11px; color: #aaa; }
+    .itin-item input[type=checkbox] { accent-color: #FFE600; width: 15px; height: 15px; }
+
+    .route-types {
+      display: flex; gap: 14px; margin-top: 4px;
+    }
+    .rt-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #bbb; }
+    .rt-line { width: 28px; height: 3px; }
+    .rt-dashed { border-top: 2px dashed #aaa; }
+
+    /* Nodes table */
+    .node-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .node-table th {
+      text-align: left; font-size: 10px; font-weight: 700;
+      color: #888; text-transform: uppercase; padding: 4px 4px 6px;
+      border-bottom: 1px solid #0f3460;
+    }
+    .node-table td { padding: 5px 4px; border-bottom: 1px solid #0d1b33; }
+    .node-code { font-weight: 700; font-size: 12px; color: #FFE600; }
+    .node-city { color: #ccc; }
+    .node-source { font-size: 10px; }
+    .src-confirmed { color: #2ECC71; }
+    .src-estimated { color: #F39C12; }
+
+    #map { flex: 1; }
+
+    /* Leaflet overrides */
+    .leaflet-popup-content-wrapper {
+      background: #16213e; color: #eee;
+      border: 1px solid #FFE600; border-radius: 8px;
+    }
+    .leaflet-popup-tip { background: #16213e; }
+    .popup-title { font-weight: 700; font-size: 14px; color: #FFE600; margin-bottom: 4px; }
+    .popup-city { font-size: 13px; color: #ccc; margin-bottom: 4px; }
+    .popup-type { font-size: 11px; color: #aaa; }
+    .popup-routes { margin-top: 8px; font-size: 11px; border-top: 1px solid #0f3460; padding-top: 6px; }
+    .popup-routes span { display: block; color: #bbb; margin: 2px 0; }
+
+    .tooltip-route {
+      background: rgba(22,33,62,0.95);
+      border: 1px solid rgba(255,230,0,0.4);
+      border-radius: 5px;
+      color: #eee;
+      font-size: 12px;
+      padding: 5px 8px;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-card {
+      background: #0f3460; border-radius: 6px; padding: 10px;
+      text-align: center;
+    }
+    .stat-val { font-size: 18px; font-weight: 800; color: #FFE600; }
+    .stat-lbl { font-size: 10px; color: #aaa; text-transform: uppercase; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div class="logo">ML</div>
+  <h1>Circuito C100.8 — Mapa de Rotas</h1>
+  <div class="badge">Versão 38 · ID 238</div>
+</div>
+
+<div id="container">
+  <div id="sidebar">
+
+    <!-- Stats -->
+    <div class="section">
+      <div class="section-title">Resumo do Circuito</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val">7</div><div class="stat-lbl">Itinerários</div></div>
+        <div class="stat-card"><div class="stat-val">8</div><div class="stat-lbl">Operações</div></div>
+        <div class="stat-card"><div class="stat-val">3</div><div class="stat-lbl">Estados</div></div>
+        <div class="stat-card"><div class="stat-val">38</div><div class="stat-lbl">Versão atual</div></div>
+      </div>
+    </div>
+
+    <!-- Route types legend -->
+    <div class="section">
+      <div class="section-title">Tipos de Viagem</div>
+      <div class="route-types">
+        <div class="rt-item">
+          <div class="rt-line" style="background:#ccc; height:3px;"></div>
+          Regular (com carga)
+        </div>
+      </div>
+      <div class="route-types" style="margin-top:6px;">
+        <div class="rt-item">
+          <div class="rt-dashed rt-line"></div>
+          Linking (vazio)
+        </div>
+      </div>
+    </div>
+
+    <!-- Itineraries -->
+    <div class="section">
+      <div class="section-title">Itinerários <span style="font-weight:400;color:#888;font-size:10px;">(clique para mostrar/ocultar)</span></div>
+      <div id="itin-list"></div>
+    </div>
+
+    <!-- Nodes -->
+    <div class="section">
+      <div class="section-title">Operações</div>
+      <table class="node-table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Cidade/Região</th>
+            <th>UF</th>
+            <th>Fonte</th>
+          </tr>
+        </thead>
+        <tbody id="node-tbody"></tbody>
+      </table>
+      <div style="margin-top:10px; font-size:10px; color:#777; line-height:1.5;">
+        🟢 Confirmado via BigQuery<br>🟡 Estimado por topologia da rede
+      </div>
+    </div>
+
+  </div>
+
+  <div id="map"></div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const NODES = {
+  BRXSP9: {
+    lat: -23.370, lon: -46.890,
+    city: 'Cajamar', state: 'SP',
+    type: 'Cross-Docking',
+    source: 'estimated',
+    note: 'Estimado — hub principal SP (24km de Franco da Rocha)'
+  },
+  SMG13: {
+    lat: -17.682, lon: -41.634,
+    city: 'Norte MG (Vale Mucuri)', state: 'MG',
+    type: 'Sortação',
+    source: 'confirmed',
+    note: 'Centroide dos DCs atendidos · BT_SHP_FACILITY_COVERAGE_GEO'
+  },
+  BRXES1: {
+    lat: -20.19, lon: -40.27,
+    city: 'Serra', state: 'ES',
+    type: 'Cross-Docking',
+    source: 'estimated',
+    note: '0km de SES1 (mesma localidade) · estimado por colocalização'
+  },
+  SES1: {
+    lat: -20.22, lon: -40.31,
+    city: 'Serra', state: 'ES',
+    type: 'Sortação',
+    source: 'confirmed',
+    note: 'Centroide dos DCs atendidos · BT_SHP_FACILITY_COVERAGE_GEO'
+  },
+  SSP22: {
+    lat: -21.869, lon: -48.098,
+    city: 'São Carlos', state: 'SP',
+    type: 'Sortação',
+    source: 'confirmed',
+    note: 'Confirmado pelo usuário + BT_SHP_FACILITY_COVERAGE_GEO'
+  },
+  BRSP10: {
+    lat: -23.294, lon: -46.783,
+    city: 'Franco da Rocha', state: 'SP',
+    type: 'Hub',
+    source: 'confirmed',
+    note: 'Rod. Pres. Tancredo Neves 45 · BT_SHP_FBM_NODES'
+  },
+  BRRC01: {
+    lat: -23.340, lon: -46.850,
+    city: 'Cajamar/região', state: 'SP',
+    type: 'Hub',
+    source: 'estimated',
+    note: 'Estimado — 9km de BRXSP9, hub Cajamar'
+  },
+  SMG8: {
+    lat: -19.794, lon: -43.913,
+    city: 'Contagem / BH metro', state: 'MG',
+    type: 'Sortação',
+    source: 'confirmed',
+    note: 'Centroide dos DCs atendidos · BT_SHP_FACILITY_COVERAGE_GEO'
+  }
+};
+
+const ITIN_COLORS = {
+  31: '#E74C3C',
+  32: '#3498DB',
+  33: '#2ECC71',
+  34: '#F39C12',
+  35: '#9B59B6',
+  36: '#1ABC9C',
+  37: '#E67E22'
+};
+
+// routes: [from, to, type, distKm, dayInfo]
+const ITINERARIES = {
+  31: {
+    label: 'Itinerário 31',
+    routes: [
+      ['BRXSP9','SMG13','regular',1022,'Seg→Ter'],
+      ['SMG13','BRXES1','linking',470,'Ter'],
+      ['BRXES1','BRXSP9','regular',920,'Qua→Qui'],
+      ['BRXSP9','SSP22','linking',204,'Qui'],
+      ['SSP22','BRSP10','regular',199,'Sex→Sáb'],
+      ['BRSP10','BRXSP9','linking',24,'Sáb'],
+      ['BRXSP9','SMG13','regular',1022,'Sáb→Dom'],
+      ['SMG13','BRXES1','linking',470,'Dom'],
+    ]
+  },
+  32: {
+    label: 'Itinerário 32',
+    routes: [
+      ['BRXSP9','SMG13','regular',1022,'Seg→Ter'],
+      ['SMG13','BRXSP9','linking',1024,'Ter→Ter'],
+      ['BRXSP9','SMG13','regular',1022,'Qua→Qui'],
+      ['SMG13','BRXES1','linking',470,'Qui'],
+      ['BRXES1','BRXSP9','regular',920,'Sex→Sáb'],
+      ['BRXSP9','SMG13','regular',1022,'Dom→Seg'],
+      ['SMG13','BRXSP9','linking',1024,'Seg→Seg'],
+    ]
+  },
+  33: {
+    label: 'Itinerário 33',
+    routes: [
+      ['BRXSP9','SES1','regular',929,'Seg→Ter'],
+      ['SES1','BRXES1','linking',0,'Ter'],
+      ['BRXES1','BRXSP9','regular',920,'Qua→Qui'],
+      ['BRXSP9','SMG13','regular',1022,'Sex→Sáb'],
+      ['SMG13','BRXSP9','linking',1024,'Sáb→Sáb'],
+      ['BRXSP9','SES1','regular',929,'Dom→Seg'],
+      ['SES1','BRXES1','linking',0,'Seg'],
+    ]
+  },
+  34: {
+    label: 'Itinerário 34',
+    routes: [
+      ['SMG8','BRRC01','regular',599,'Seg→Ter'],
+      ['BRRC01','BRXSP9','linking',9,'Ter'],
+      ['BRXSP9','SMG13','regular',1022,'Qua→Qui'],
+      ['SMG13','BRXES1','regular',470,'Qui→Qui'],
+      ['BRXES1','BRXSP9','regular',920,'Sex→Sáb'],
+      ['BRXSP9','SMG13','regular',1022,'Sáb→Dom'],
+      ['SMG13','SMG8','linking',443,'Dom'],
+    ]
+  },
+  35: {
+    label: 'Itinerário 35',
+    routes: [
+      ['BRXES1','BRXSP9','regular',920,'Ter→Qua'],
+      ['BRXSP9','SMG13','regular',1022,'Qui→Sex'],
+      ['SMG13','BRXES1','linking',470,'Sex'],
+      ['BRXES1','BRXSP9','regular',920,'Sáb→Dom'],
+    ]
+  },
+  36: {
+    label: 'Itinerário 36',
+    routes: [
+      ['BRXES1','BRXSP9','regular',920,'Ter→Qua'],
+      ['BRXSP9','SMG13','regular',1022,'Qui→Sex'],
+      ['SMG13','BRXES1','regular',470,'Sex→Sex'],
+      ['BRXES1','BRXSP9','regular',920,'Sáb→Dom'],
+    ]
+  },
+  37: {
+    label: 'Itinerário 37',
+    routes: [
+      ['BRXSP9','SES1','regular',929,'Ter→Qua'],
+      ['SES1','BRXES1','linking',0,'Qua'],
+      ['BRXES1','BRXSP9','regular',920,'Qui→Sex'],
+      ['BRXSP9','BRXES1','linking',929,'Sex→Sex'],
+      ['BRXES1','BRXSP9','regular',920,'Sáb→Dom'],
+    ]
+  }
+};
+
+// ─── MAP INIT ─────────────────────────────────────────────────────────────────
+
+const map = L.map('map', { center: [-20.5, -44.5], zoom: 6 });
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors',
+  maxZoom: 19
+}).addTo(map);
+
+// ─── LAYER GROUPS ─────────────────────────────────────────────────────────────
+
+const nodeLayer = L.layerGroup().addTo(map);
+const itinLayers = {};
+Object.keys(ITINERARIES).forEach(id => {
+  itinLayers[id] = L.layerGroup().addTo(map);
+});
+
+// ─── DRAW ROUTES ──────────────────────────────────────────────────────────────
+
+function getNodeLatLon(code) {
+  const n = NODES[code];
+  return n ? [n.lat, n.lon] : null;
+}
+
+function drawRoutes() {
+  Object.entries(ITINERARIES).forEach(([id, itin]) => {
+    const color = ITIN_COLORS[id];
+    const layer = itinLayers[id];
+    layer.clearLayers();
+
+    itin.routes.forEach(([from, to, type, dist, day]) => {
+      const a = getNodeLatLon(from);
+      const b = getNodeLatLon(to);
+      if (!a || !b) return;
+      if (dist === 0) return; // skip 0km (co-located)
+
+      const dashArray = type === 'linking' ? '8,8' : null;
+      const weight = type === 'linking' ? 2 : 3.5;
+      const opacity = type === 'linking' ? 0.65 : 0.9;
+
+      const line = L.polyline([a, b], {
+        color,
+        weight,
+        opacity,
+        dashArray
+      });
+
+      const tipLabel = `
+        <div class="tooltip-route">
+          <strong>${from} → ${to}</strong><br>
+          ${type === 'linking' ? '🔁 Linking (vazio)' : '📦 Regular (com carga)'}<br>
+          ${dist} km · ${day}
+        </div>`;
+
+      line.bindTooltip(tipLabel, { sticky: true });
+      layer.addLayer(line);
+    });
+  });
+}
+
+drawRoutes();
+
+// ─── DRAW NODES ───────────────────────────────────────────────────────────────
+
+function getNodeColor(n) {
+  switch(n.type) {
+    case 'Cross-Docking': return '#E74C3C';
+    case 'Sortação': return '#3498DB';
+    case 'Hub': return '#F39C12';
+    default: return '#aaa';
+  }
+}
+
+function buildPopup(code, node) {
+  // Gather which itineraries use this node
+  const usedInItins = [];
+  Object.entries(ITINERARIES).forEach(([id, itin]) => {
+    const used = itin.routes.some(r => r[0] === code || r[1] === code);
+    if (used) usedInItins.push(id);
+  });
+
+  const srcClass = node.source === 'confirmed' ? 'src-confirmed' : 'src-estimated';
+  const srcLabel = node.source === 'confirmed' ? '🟢 Confirmado' : '🟡 Estimado';
+
+  return `
+    <div>
+      <div class="popup-title">${code}</div>
+      <div class="popup-city">${node.city} — ${node.state}</div>
+      <div class="popup-type">${node.type}</div>
+      <div class="popup-routes">
+        <span><strong>Itinerários:</strong> ${usedInItins.map(i=>`<span style="color:${ITIN_COLORS[i]}">●${i}</span>`).join(' ')}</span>
+        <span style="margin-top:4px;display:block;" class="${srcClass}">${srcLabel}</span>
+        <span style="color:#888;font-size:10px;margin-top:2px;display:block;">${node.note}</span>
+      </div>
+    </div>`;
+}
+
+Object.entries(NODES).forEach(([code, node]) => {
+  const color = getNodeColor(node);
+  const radius = node.type === 'Cross-Docking' ? 11 : node.type === 'Sortação' ? 9 : 8;
+
+  const marker = L.circleMarker([node.lat, node.lon], {
+    radius,
+    fillColor: color,
+    color: '#fff',
+    weight: 2,
+    opacity: 1,
+    fillOpacity: 0.92
+  });
+
+  marker.bindPopup(buildPopup(code, node), { maxWidth: 260 });
+
+  // Label
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="
+      background:rgba(22,33,62,0.88);
+      border:1px solid ${color};
+      border-radius:4px;
+      padding:2px 5px;
+      font-size:10px;
+      font-weight:700;
+      color:${color};
+      white-space:nowrap;
+      margin-left:14px;
+      margin-top:-8px;
+      pointer-events:none;
+    ">${code}</div>`,
+    iconAnchor: [0, 0]
+  });
+  L.marker([node.lat, node.lon], { icon, interactive: false }).addTo(nodeLayer);
+
+  nodeLayer.addLayer(marker);
+});
+
+// ─── SIDEBAR: ITINERARIES ─────────────────────────────────────────────────────
+
+const itinList = document.getElementById('itin-list');
+Object.entries(ITINERARIES).forEach(([id, itin]) => {
+  const color = ITIN_COLORS[id];
+  const regCount = itin.routes.filter(r=>r[2]==='regular').length;
+  const lnkCount = itin.routes.filter(r=>r[2]==='linking').length;
+
+  const div = document.createElement('div');
+  div.className = 'itin-item';
+  div.innerHTML = `
+    <input type="checkbox" id="chk${id}" checked>
+    <div class="itin-swatch" style="background:${color}"></div>
+    <label class="itin-label" for="chk${id}">${itin.label}</label>
+    <span class="itin-count">${regCount}R+${lnkCount}L</span>
+  `;
+
+  const chk = div.querySelector('input');
+  chk.addEventListener('change', () => {
+    if (chk.checked) {
+      map.addLayer(itinLayers[id]);
+    } else {
+      map.removeLayer(itinLayers[id]);
+    }
+  });
+
+  itinList.appendChild(div);
+});
+
+// ─── SIDEBAR: NODES TABLE ─────────────────────────────────────────────────────
+
+const tbody = document.getElementById('node-tbody');
+Object.entries(NODES).forEach(([code, node]) => {
+  const tr = document.createElement('tr');
+  const srcClass = node.source === 'confirmed' ? 'src-confirmed' : 'src-estimated';
+  const srcSymbol = node.source === 'confirmed' ? '🟢' : '🟡';
+  tr.innerHTML = `
+    <td class="node-code" style="cursor:pointer;" onclick="map.setView([${node.lat},${node.lon}],10)">${code}</td>
+    <td class="node-city">${node.city}</td>
+    <td class="node-city">${node.state}</td>
+    <td class="node-source ${srcClass}">${srcSymbol}</td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// ─── FIT MAP ──────────────────────────────────────────────────────────────────
+
+const allLats = Object.values(NODES).map(n => n.lat);
+const allLons = Object.values(NODES).map(n => n.lon);
+map.fitBounds([
+  [Math.min(...allLats) - 0.5, Math.min(...allLons) - 0.5],
+  [Math.max(...allLats) + 0.5, Math.max(...allLons) + 0.5]
+]);
+</script>
+</body>
+</html>
